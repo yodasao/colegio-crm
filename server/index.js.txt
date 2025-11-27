@@ -1,0 +1,60 @@
+// UBICACIÓN: colegio-crm/server/index.js
+const express = require('express');
+const { Pool } = require('pg');
+const cors = require('cors');
+require('dotenv').config();
+
+const app = express();
+const port = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Conexión a Base de Datos
+const pool = new Pool({
+  user: process.env.DB_USER,
+  host: process.env.DB_HOST,
+  database: process.env.DB_NAME,
+  password: process.env.DB_PASSWORD,
+  port: process.env.DB_PORT,
+});
+
+// -- RUTAS DE LA API --
+
+// 1. Obtener todos los cursos (Para Admin)
+app.get('/api/courses', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM courses');
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Error del servidor');
+  }
+});
+
+// 2. Obtener notas de un alumno (Para Alumno)
+app.get('/api/student/:id/grades', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(`
+      SELECT s.subject_name, g.semester, g.score 
+      FROM grades g
+      JOIN course_subjects cs ON g.course_subject_id = cs.id
+      WHERE g.enrollment_id = (SELECT id FROM enrollments WHERE student_id = $1)
+    `, [id]);
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Error obteniendo notas');
+  }
+});
+
+// Prueba simple para ver si funciona
+app.get('/', (req, res) => {
+  res.send('¡Hola! El servidor del Colegio CRM está funcionando.');
+});
+
+app.listen(port, () => {
+  console.log(`Servidor corriendo en el puerto ${port}`);
+});
