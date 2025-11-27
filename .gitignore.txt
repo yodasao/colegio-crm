@@ -1,0 +1,8 @@
+# Ignorar dependencias pesadas
+node_modules/
+dist/
+build/
+
+# Ignorar variables de entorno (claves secretas)
+.env
+.DS_Store
